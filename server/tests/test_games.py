@@ -193,5 +193,96 @@ class TestGamesRoutes(unittest.TestCase):
         # Flask should return 404 for routes that don't match the <int:id> pattern
         self.assertEqual(response.status_code, 404)
 
+    def test_get_games_filter_by_category(self) -> None:
+        """Test filtering games by category_id."""
+        # Get category ID for Strategy
+        response = self.client.get(self.GAMES_API_PATH)
+        games = self._get_response_data(response)
+        strategy_category_id = games[0]['category']['id']
+        
+        # Act - filter by category
+        response = self.client.get(f'{self.GAMES_API_PATH}?category_id={strategy_category_id}')
+        data = self._get_response_data(response)
+        
+        # Assert
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(data), 1)
+        self.assertEqual(data[0]['title'], "Pipeline Panic")
+        self.assertEqual(data[0]['category']['name'], "Strategy")
+
+    def test_get_games_filter_by_publisher(self) -> None:
+        """Test filtering games by publisher_id."""
+        # Get publisher ID for Scrum Masters
+        response = self.client.get(self.GAMES_API_PATH)
+        games = self._get_response_data(response)
+        scrum_publisher_id = games[1]['publisher']['id']
+        
+        # Act - filter by publisher
+        response = self.client.get(f'{self.GAMES_API_PATH}?publisher_id={scrum_publisher_id}')
+        data = self._get_response_data(response)
+        
+        # Assert
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(data), 1)
+        self.assertEqual(data[0]['title'], "Agile Adventures")
+        self.assertEqual(data[0]['publisher']['name'], "Scrum Masters")
+
+    def test_get_games_filter_by_both_category_and_publisher(self) -> None:
+        """Test filtering games by both category_id and publisher_id."""
+        # Get IDs for Strategy category and DevGames publisher
+        response = self.client.get(self.GAMES_API_PATH)
+        games = self._get_response_data(response)
+        strategy_category_id = games[0]['category']['id']
+        devgames_publisher_id = games[0]['publisher']['id']
+        
+        # Act - filter by both
+        response = self.client.get(
+            f'{self.GAMES_API_PATH}?category_id={strategy_category_id}&publisher_id={devgames_publisher_id}'
+        )
+        data = self._get_response_data(response)
+        
+        # Assert
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(data), 1)
+        self.assertEqual(data[0]['title'], "Pipeline Panic")
+
+    def test_get_games_filter_no_matches(self) -> None:
+        """Test filtering games with no matching results."""
+        # Get category ID for Strategy and publisher ID for Scrum Masters (no match)
+        response = self.client.get(self.GAMES_API_PATH)
+        games = self._get_response_data(response)
+        strategy_category_id = games[0]['category']['id']
+        scrum_publisher_id = games[1]['publisher']['id']
+        
+        # Act - filter with mismatched combination
+        response = self.client.get(
+            f'{self.GAMES_API_PATH}?category_id={strategy_category_id}&publisher_id={scrum_publisher_id}'
+        )
+        data = self._get_response_data(response)
+        
+        # Assert
+        self.assertEqual(response.status_code, 200)
+        self.assertIsInstance(data, list)
+        self.assertEqual(len(data), 0)
+
+    def test_get_games_filter_invalid_category_id(self) -> None:
+        """Test filtering games with non-existent category_id."""
+        response = self.client.get(f'{self.GAMES_API_PATH}?category_id=999')
+        data = self._get_response_data(response)
+        
+        self.assertEqual(response.status_code, 200)
+        self.assertIsInstance(data, list)
+        self.assertEqual(len(data), 0)
+
+    def test_get_games_filter_invalid_publisher_id(self) -> None:
+        """Test filtering games with non-existent publisher_id."""
+        response = self.client.get(f'{self.GAMES_API_PATH}?publisher_id=999')
+        data = self._get_response_data(response)
+        
+        self.assertEqual(response.status_code, 200)
+        self.assertIsInstance(data, list)
+        self.assertEqual(len(data), 0)
+
+
 if __name__ == '__main__':
     unittest.main()
