@@ -129,17 +129,21 @@
         />
     {/if}
     
-    {#if loading}
-        <LoadingSkeleton count={6} />
-    {:else if error}
-        <ErrorMessage error={error} />
-    {:else if games.length === 0}
-        <EmptyState message={isFiltered ? "No games match the selected filters." : "No games available at the moment."} />
-    {:else}
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6" data-testid="games-grid">
-            {#each games as game (game.id)}
-                <GameCard {game} />
-            {/each}
-        </div>
-    {/if}
+    <div aria-live="polite" aria-atomic="true">
+        {#if loading}
+            <LoadingSkeleton count={6} />
+        {:else if error}
+            <ErrorMessage error={error} />
+        {:else if games.length === 0}
+            <EmptyState message={isFiltered ? "No games match the selected filters." : "No games available at the moment."} />
+        {:else}
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6" data-testid="games-grid" role="list" aria-label="Featured games">
+                {#each games as game (game.id)}
+                    <div role="listitem">
+                        <GameCard {game} />
+                    </div>
+                {/each}
+            </div>
+        {/if}
+    </div>
 </div>
