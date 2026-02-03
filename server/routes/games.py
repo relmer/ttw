@@ -18,7 +18,17 @@ def get_games_base_query() -> Query:
 
 @games_bp.route('/api/games', methods=['GET'])
 def get_games() -> Response:
-    """Get all games, optionally filtered by category_id and/or publisher_id."""
+    """Get games with optional filtering and pagination.
+    
+    Query params:
+        category_id: Filter by category (optional)
+        publisher_id: Filter by publisher (optional)
+        page: Page number, 1-indexed (default: 1)
+        limit: Items per page (default: 12)
+    
+    Returns:
+        JSON with games array and pagination metadata
+    """
     # Start with base query
     games_query = get_games_base_query()
     
@@ -32,10 +42,31 @@ def get_games() -> Response:
     if publisher_id:
         games_query = games_query.filter(Game.publisher_id == publisher_id)
     
-    # Execute query and convert results
-    games_list = [game.to_dict() for game in games_query.all()]
+    # Pagination parameters
+    page = request.args.get('page', default=1, type=int)
+    limit = request.args.get('limit', default=12, type=int)
     
-    return jsonify(games_list)
+    # Ensure valid values
+    page = max(1, page)
+    limit = max(1, min(100, limit))  # Cap at 100 items per page
+    
+    # Get total count before pagination
+    total = games_query.count()
+    total_pages = (total + limit - 1) // limit  # Ceiling division
+    
+    # Apply pagination
+    offset = (page - 1) * limit
+    games_list = [game.to_dict() for game in games_query.offset(offset).limit(limit).all()]
+    
+    return jsonify({
+        'games': games_list,
+        'pagination': {
+            'page': page,
+            'limit': limit,
+            'total': total,
+            'totalPages': total_pages
+        }
+    })
 
 @games_bp.route('/api/games/<int:id>', methods=['GET'])
 def get_game(id: int) -> tuple[Response, int] | Response:
