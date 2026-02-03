@@ -30,3 +30,21 @@ export interface Game {
     category: Category | null;
     starRating: number | null;
 }
+
+/**
+ * Pagination metadata returned by the API
+ */
+export interface PaginationInfo {
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+}
+
+/**
+ * Paginated games response from the API
+ */
+export interface GamesResponse {
+    games: Game[];
+    pagination: PaginationInfo;
+}
