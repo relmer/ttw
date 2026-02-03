@@ -2,10 +2,11 @@
     import { onMount } from "svelte";
     import GameCard from "./GameCard.svelte";
     import GameFilters from "./GameFilters.svelte";
+    import Pagination from "./Pagination.svelte";
     import LoadingSkeleton from "./LoadingSkeleton.svelte";
     import ErrorMessage from "./ErrorMessage.svelte";
     import EmptyState from "./EmptyState.svelte";
-    import type { Game, Category, Publisher } from "../types/game";
+    import type { Game, Category, Publisher, PaginationInfo, GamesResponse } from "../types/game";
 
     let { games = $bindable([]) }: { games?: Game[] } = $props();
     let loading = $state(true);
@@ -17,6 +18,10 @@
     let selectedCategoryId = $state<number | null>(null);
     let selectedPublisherId = $state<number | null>(null);
     let filtersLoading = $state(true);
+    
+    // Pagination state
+    let currentPage = $state(1);
+    let pagination = $state<PaginationInfo | null>(null);
 
     // Derived state
     let isFiltered = $derived(selectedCategoryId !== null || selectedPublisherId !== null);
@@ -24,7 +29,7 @@
     const fetchGames = async () => {
         loading = true;
         try {
-            // Build URL with filter params
+            // Build URL with filter and pagination params
             const params = new URLSearchParams();
             if (selectedCategoryId !== null) {
                 params.set('category_id', selectedCategoryId.toString());
@@ -32,13 +37,15 @@
             if (selectedPublisherId !== null) {
                 params.set('publisher_id', selectedPublisherId.toString());
             }
+            params.set('page', currentPage.toString());
             
-            const queryString = params.toString();
-            const url = queryString ? `/api/games?${queryString}` : '/api/games';
+            const url = `/api/games?${params.toString()}`;
             
             const response = await fetch(url);
             if(response.ok) {
-                games = await response.json();
+                const data: GamesResponse = await response.json();
+                games = data.games;
+                pagination = data.pagination;
             } else {
                 error = `Failed to fetch data: ${response.status} ${response.statusText}`;
             }
@@ -73,39 +80,53 @@
     const handleFilterChange = (categoryId: number | null, publisherId: number | null) => {
         selectedCategoryId = categoryId;
         selectedPublisherId = publisherId;
+        currentPage = 1; // Reset to page 1 when filters change
         
-        // Update URL for bookmarkability
-        const params = new URLSearchParams(window.location.search);
-        if (categoryId !== null) {
-            params.set('category_id', categoryId.toString());
-        } else {
-            params.delete('category_id');
+        updateUrl();
+        fetchGames();
+    };
+
+    const handlePageChange = (page: number) => {
+        currentPage = page;
+        updateUrl();
+        fetchGames();
+        
+        // Scroll to top of game list
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
+    const updateUrl = () => {
+        const params = new URLSearchParams();
+        if (selectedCategoryId !== null) {
+            params.set('category_id', selectedCategoryId.toString());
         }
-        if (publisherId !== null) {
-            params.set('publisher_id', publisherId.toString());
-        } else {
-            params.delete('publisher_id');
+        if (selectedPublisherId !== null) {
+            params.set('publisher_id', selectedPublisherId.toString());
+        }
+        if (currentPage > 1) {
+            params.set('page', currentPage.toString());
         }
         
         const newUrl = params.toString() 
             ? `${window.location.pathname}?${params.toString()}`
             : window.location.pathname;
         window.history.replaceState({}, '', newUrl);
-        
-        // Fetch games with new filters
-        fetchGames();
     };
 
     const initializeFromUrl = () => {
         const params = new URLSearchParams(window.location.search);
         const categoryParam = params.get('category_id');
         const publisherParam = params.get('publisher_id');
+        const pageParam = params.get('page');
         
         if (categoryParam) {
             selectedCategoryId = parseInt(categoryParam);
         }
         if (publisherParam) {
             selectedPublisherId = parseInt(publisherParam);
+        }
+        if (pageParam) {
+            currentPage = Math.max(1, parseInt(pageParam));
         }
     };
 
@@ -144,6 +165,14 @@
                     </div>
                 {/each}
             </div>
+            
+            {#if pagination && pagination.totalPages > 1}
+                <Pagination 
+                    currentPage={currentPage}
+                    totalPages={pagination.totalPages}
+                    onPageChange={handlePageChange}
+                />
+            {/if}
         {/if}
     </div>
 </div>
