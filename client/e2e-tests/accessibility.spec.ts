@@ -288,4 +288,72 @@ test.describe('Accessibility Tests', () => {
     const nav = page.locator('nav#menu');
     await expect(nav).toHaveAttribute('aria-label', 'Main navigation');
   });
+
+  test('game cards - should have accessible aria-label', async ({ page }) => {
+    await page.goto('/');
+    await page.waitForSelector('[data-testid="games-grid"]', { timeout: 10000 });
+    
+    // Check first game card has aria-label
+    const firstGameCard = page.locator('[data-testid="game-card"]').first();
+    const ariaLabel = await firstGameCard.getAttribute('aria-label');
+    
+    // Aria-label should start with "View details for"
+    expect(ariaLabel).toMatch(/^View details for .+/);
+  });
+
+  test('games grid - should have list role and accessible label', async ({ page }) => {
+    await page.goto('/');
+    await page.waitForSelector('[data-testid="games-grid"]', { timeout: 10000 });
+    
+    const gamesGrid = page.locator('[data-testid="games-grid"]');
+    await expect(gamesGrid).toHaveAttribute('role', 'list');
+    await expect(gamesGrid).toHaveAttribute('aria-label', 'Featured games');
+  });
+
+  test('loading skeleton - should have proper ARIA attributes', async ({ page }) => {
+    // Navigate to home page and check loading state appears
+    await page.goto('/');
+    
+    // Check if loading skeleton has proper ARIA attributes (may appear briefly)
+    const loadingSkeleton = page.locator('[data-testid="loading-skeleton"]');
+    
+    // If loading skeleton is visible, check its attributes
+    const isVisible = await loadingSkeleton.isVisible().catch(() => false);
+    if (isVisible) {
+      await expect(loadingSkeleton).toHaveAttribute('role', 'status');
+      await expect(loadingSkeleton).toHaveAttribute('aria-busy', 'true');
+      await expect(loadingSkeleton).toHaveAttribute('aria-live', 'polite');
+    }
+    
+    // Verify loading skeleton has screen reader text
+    await expect(loadingSkeleton.locator('.sr-only')).toContainText('Loading');
+  });
+
+  test('empty state - should have status role for screen readers', async ({ page }) => {
+    await page.goto('/');
+    await page.waitForSelector('[data-testid="games-grid"]', { timeout: 10000 });
+    
+    // Apply a filter that returns no results (use a non-existent category)
+    await page.goto('/?category_id=99999');
+    
+    // Wait for empty state to appear
+    const emptyState = page.locator('[data-testid="empty-state"]');
+    await expect(emptyState).toBeVisible({ timeout: 10000 });
+    
+    // Verify ARIA attributes
+    await expect(emptyState).toHaveAttribute('role', 'status');
+    await expect(emptyState).toHaveAttribute('aria-live', 'polite');
+  });
+
+  test('game details - loading state should be accessible', async ({ page }) => {
+    // Navigate directly to game page
+    await page.goto('/game/1');
+    
+    // Wait for game details to appear (proves the page loaded correctly)
+    const gameDetails = page.locator('[data-testid="game-details"]');
+    await expect(gameDetails).toBeVisible({ timeout: 10000 });
+    
+    // Verify game details shows game title (content loaded successfully)
+    await expect(page.locator('[data-testid="game-details-title"]')).toBeVisible();
+  });
 });

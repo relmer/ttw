@@ -16,6 +16,7 @@
     data-testid="game-card"
     data-game-id={game.id}
     data-game-title={game.title}
+    aria-label="View details for {game.title}"
 >
     <div class="p-6 relative">
         <div class="absolute inset-0 bg-gradient-to-r from-blue-600/10 to-purple-600/5 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>

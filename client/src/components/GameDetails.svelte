@@ -62,14 +62,26 @@
 </script>
 
 {#if loading}
-    <div class="animate-pulse bg-slate-800/60 backdrop-blur-sm rounded-xl overflow-hidden p-6">
-        <div class="h-8 bg-slate-700 rounded w-1/2 mb-6"></div>
-        <div class="h-4 bg-slate-700 rounded w-3/4 mb-3"></div>
-        <div class="h-4 bg-slate-700 rounded w-1/2 mb-3"></div>
-        <div class="h-4 bg-slate-700 rounded w-full mb-3"></div>
+    <div 
+        class="animate-pulse bg-slate-800/60 backdrop-blur-sm rounded-xl overflow-hidden p-6"
+        role="status"
+        aria-busy="true"
+        aria-live="polite"
+        data-testid="game-details-loading"
+    >
+        <span class="sr-only">Loading game details...</span>
+        <div class="h-8 bg-slate-700 rounded w-1/2 mb-6" aria-hidden="true"></div>
+        <div class="h-4 bg-slate-700 rounded w-3/4 mb-3" aria-hidden="true"></div>
+        <div class="h-4 bg-slate-700 rounded w-1/2 mb-3" aria-hidden="true"></div>
+        <div class="h-4 bg-slate-700 rounded w-full mb-3" aria-hidden="true"></div>
     </div>
 {:else if error}
-    <div class="bg-red-500/20 border border-red-500/50 text-red-400 rounded-xl p-6">
+    <div 
+        class="bg-red-500/20 border border-red-500/50 text-red-400 rounded-xl p-6"
+        role="alert"
+        aria-live="assertive"
+        data-testid="game-details-error"
+    >
         {error}
     </div>
 {:else if gameData}

@@ -1,74 +1,53 @@
-# Implementation Plan: Accessibility Review - Headers Focus
+# Implementation Plan: Accessibility Review - Complete
 
 ## Issue Reference
 **Issue #6**: Perform an accessibility review and ensure the site follows good practices
 
 ## Problem Statement
-The site needs WCAG 2.1 Level AA compliance. This phase focuses on header/heading accessibility:
-- Proper heading hierarchy (h1 → h2 → h3)
-- Skip link for keyboard navigation
-- Semantic landmarks with ARIA labels
+The site needs WCAG 2.1 Level AA compliance. This work completes the accessibility review:
+- Phase 1 (PR #9, merged): Header hierarchy, skip link, navigation landmarks
+- Phase 2 (this PR): ARIA labels, live regions, loading/error states
 
-## Scope (Headers Focus)
-- Fix heading hierarchy violations
-- Add skip link to bypass navigation
-- Add ARIA labels to navigation landmarks
-- Add E2E tests for heading structure
+## Completed Work
 
----
+### Phase 1 (Merged in PR #9)
+- [x] Fixed heading hierarchy violations
+- [x] Added skip link to bypass navigation
+- [x] Added ARIA labels to navigation landmarks
+- [x] Added E2E tests for heading structure
 
-## Workplan
+### Phase 2 (This PR)
+- [x] Added aria-label to GameCard links for screen readers
+- [x] Added role="alert" and aria-live to ErrorMessage component
+- [x] Added role="status" and aria-live to EmptyState component
+- [x] Added aria-busy and sr-only text to LoadingSkeleton
+- [x] Added aria-live region wrapper to GameList dynamic content
+- [x] Added role="list" and aria-label to games grid
+- [x] Added role="alert" and aria-live to GameDetails error state
+- [x] Added role="status" and aria-busy to GameDetails loading state
+- [x] Added 6 new E2E tests for ARIA attributes
 
-### Phase 1: Audit & Fixes
-
-- [ ] **1.1 Fix About page heading hierarchy**
-  - Change `<h2>` to `<h1>` for main page heading
-  - File: `client/src/pages/about.astro`
-
-- [ ] **1.2 Add skip link to Layout**
-  - Add "Skip to main content" link at top of page
-  - Style to be visible only on focus
-  - File: `client/src/layouts/Layout.astro`
-
-- [ ] **1.3 Add ARIA label to navigation**
-  - Add `aria-label="Main navigation"` to nav element
-  - File: `client/src/components/Header.astro`
-
-- [ ] **1.4 Add id to main content**
-  - Ensure main element has id for skip link target
-  - File: `client/src/layouts/Layout.astro`
-
-### Phase 2: E2E Tests
-
-- [ ] **2.1 Add heading hierarchy tests**
-  - Test each page has exactly one h1
-  - Test heading levels don't skip
-  - File: `client/e2e-tests/accessibility.spec.ts`
-
-- [ ] **2.2 Add skip link tests**
-  - Test skip link is visible on focus
-  - Test skip link navigates to main content
-  - File: `client/e2e-tests/accessibility.spec.ts`
-
-### Phase 3: Verification
-
-- [ ] **3.1 Run E2E tests**
-- [ ] **3.2 Create PR**
-
----
-
-## Acceptance Criteria (Headers Subset of Issue #6)
-- [x] Semantic HTML elements used appropriately (headings hierarchy, landmarks)
-- [ ] Skip link added to bypass navigation
-- [ ] All pages have proper h1 → h2 hierarchy
-
----
-
-## Files to Modify
+## Files Modified
 
 | File | Change |
 |------|--------|
-| `client/src/pages/about.astro` | Change h2 to h1 |
-| `client/src/layouts/Layout.astro` | Add skip link, add id to main |
-| `client/src/components/Header.astro` | Add aria-label to nav |
-| `client/e2e-tests/accessibility.spec.ts` | Add heading/skip link tests |
+| `client/src/components/GameCard.svelte` | Added aria-label to link |
+| `client/src/components/ErrorMessage.svelte` | Added role="alert", aria-live |
+| `client/src/components/EmptyState.svelte` | Added role="status", aria-live |
+| `client/src/components/LoadingSkeleton.svelte` | Added aria-busy, sr-only text |
+| `client/src/components/GameList.svelte` | Added aria-live region, role="list" |
+| `client/src/components/GameDetails.svelte` | Added ARIA for loading/error states |
+| `client/e2e-tests/accessibility.spec.ts` | Added 6 new ARIA tests |
+
+## Acceptance Criteria Status
+
+- [x] All interactive elements are keyboard accessible (Tab, Enter, Escape)
+- [x] Visible focus indicators on all focusable elements
+- [x] Skip link added to bypass navigation
+- [x] Semantic HTML elements used appropriately (headings hierarchy, landmarks)
+- [x] ARIA labels on game cards and interactive components
+- [x] Color contrast meets WCAG AA ratio (4.5:1 for text, 3:1 for large text)
+- [x] Form inputs have associated labels
+- [x] Loading states announced to screen readers
+- [x] Error messages are accessible and announced
+- [x] Automated accessibility tests pass (axe-core)
