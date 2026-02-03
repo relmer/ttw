@@ -111,10 +111,12 @@ class TestGamesRoutes(unittest.TestCase):
         
         # Assert
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(len(data), len(self.TEST_DATA["games"]))
+        self.assertIn('games', data)
+        self.assertIn('pagination', data)
+        self.assertEqual(len(data['games']), len(self.TEST_DATA["games"]))
         
         # Verify all games using loop instead of manual testing
-        for i, game_data in enumerate(data):
+        for i, game_data in enumerate(data['games']):
             test_game = self.TEST_DATA["games"][i]
             test_publisher = self.TEST_DATA["publishers"][test_game["publisher_index"]]
             test_category = self.TEST_DATA["categories"][test_game["category_index"]]
@@ -132,31 +134,40 @@ class TestGamesRoutes(unittest.TestCase):
         
         # Assert
         self.assertEqual(response.status_code, 200)
-        self.assertIsInstance(data, list)
-        self.assertEqual(len(data), len(self.TEST_DATA["games"]))
+        self.assertIn('games', data)
+        self.assertIn('pagination', data)
+        self.assertIsInstance(data['games'], list)
+        self.assertEqual(len(data['games']), len(self.TEST_DATA["games"]))
         
         required_fields = ['id', 'title', 'description', 'publisher', 'category', 'starRating']
         for field in required_fields:
-            self.assertIn(field, data[0])
+            self.assertIn(field, data['games'][0])
+        
+        # Verify pagination structure
+        pagination = data['pagination']
+        self.assertIn('page', pagination)
+        self.assertIn('limit', pagination)
+        self.assertIn('total', pagination)
+        self.assertIn('totalPages', pagination)
 
     def test_get_game_by_id_success(self) -> None:
         """Test successful retrieval of a single game by ID"""
         # Get the first game's ID from the list endpoint
         response = self.client.get(self.GAMES_API_PATH)
-        games = self._get_response_data(response)
-        game_id = games[0]['id']
+        data = self._get_response_data(response)
+        game_id = data['games'][0]['id']
         
         # Act
         response = self.client.get(f'{self.GAMES_API_PATH}/{game_id}')
-        data = self._get_response_data(response)
+        game_data = self._get_response_data(response)
         
         # Assert
         first_game = self.TEST_DATA["games"][0]
         first_publisher = self.TEST_DATA["publishers"][first_game["publisher_index"]]
         
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(data['title'], first_game["title"])
-        self.assertEqual(data['publisher']['name'], first_publisher["name"])
+        self.assertEqual(game_data['title'], first_game["title"])
+        self.assertEqual(game_data['publisher']['name'], first_publisher["name"])
         
     def test_get_game_by_id_not_found(self) -> None:
         """Test retrieval of a non-existent game by ID"""
@@ -181,8 +192,11 @@ class TestGamesRoutes(unittest.TestCase):
         
         # Assert
         self.assertEqual(response.status_code, 200)
-        self.assertIsInstance(data, list)
-        self.assertEqual(len(data), 0)
+        self.assertIn('games', data)
+        self.assertIsInstance(data['games'], list)
+        self.assertEqual(len(data['games']), 0)
+        self.assertEqual(data['pagination']['total'], 0)
+        self.assertEqual(data['pagination']['totalPages'], 0)
 
     def test_get_game_by_invalid_id_type(self) -> None:
         """Test retrieval of a game with invalid ID type"""
@@ -197,8 +211,8 @@ class TestGamesRoutes(unittest.TestCase):
         """Test filtering games by category_id."""
         # Get category ID for Strategy
         response = self.client.get(self.GAMES_API_PATH)
-        games = self._get_response_data(response)
-        strategy_category_id = games[0]['category']['id']
+        data = self._get_response_data(response)
+        strategy_category_id = data['games'][0]['category']['id']
         
         # Act - filter by category
         response = self.client.get(f'{self.GAMES_API_PATH}?category_id={strategy_category_id}')
@@ -206,16 +220,16 @@ class TestGamesRoutes(unittest.TestCase):
         
         # Assert
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(len(data), 1)
-        self.assertEqual(data[0]['title'], "Pipeline Panic")
-        self.assertEqual(data[0]['category']['name'], "Strategy")
+        self.assertEqual(len(data['games']), 1)
+        self.assertEqual(data['games'][0]['title'], "Pipeline Panic")
+        self.assertEqual(data['games'][0]['category']['name'], "Strategy")
 
     def test_get_games_filter_by_publisher(self) -> None:
         """Test filtering games by publisher_id."""
         # Get publisher ID for Scrum Masters
         response = self.client.get(self.GAMES_API_PATH)
-        games = self._get_response_data(response)
-        scrum_publisher_id = games[1]['publisher']['id']
+        data = self._get_response_data(response)
+        scrum_publisher_id = data['games'][1]['publisher']['id']
         
         # Act - filter by publisher
         response = self.client.get(f'{self.GAMES_API_PATH}?publisher_id={scrum_publisher_id}')
@@ -223,17 +237,17 @@ class TestGamesRoutes(unittest.TestCase):
         
         # Assert
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(len(data), 1)
-        self.assertEqual(data[0]['title'], "Agile Adventures")
-        self.assertEqual(data[0]['publisher']['name'], "Scrum Masters")
+        self.assertEqual(len(data['games']), 1)
+        self.assertEqual(data['games'][0]['title'], "Agile Adventures")
+        self.assertEqual(data['games'][0]['publisher']['name'], "Scrum Masters")
 
     def test_get_games_filter_by_both_category_and_publisher(self) -> None:
         """Test filtering games by both category_id and publisher_id."""
         # Get IDs for Strategy category and DevGames publisher
         response = self.client.get(self.GAMES_API_PATH)
-        games = self._get_response_data(response)
-        strategy_category_id = games[0]['category']['id']
-        devgames_publisher_id = games[0]['publisher']['id']
+        data = self._get_response_data(response)
+        strategy_category_id = data['games'][0]['category']['id']
+        devgames_publisher_id = data['games'][0]['publisher']['id']
         
         # Act - filter by both
         response = self.client.get(
@@ -243,16 +257,16 @@ class TestGamesRoutes(unittest.TestCase):
         
         # Assert
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(len(data), 1)
-        self.assertEqual(data[0]['title'], "Pipeline Panic")
+        self.assertEqual(len(data['games']), 1)
+        self.assertEqual(data['games'][0]['title'], "Pipeline Panic")
 
     def test_get_games_filter_no_matches(self) -> None:
         """Test filtering games with no matching results."""
         # Get category ID for Strategy and publisher ID for Scrum Masters (no match)
         response = self.client.get(self.GAMES_API_PATH)
-        games = self._get_response_data(response)
-        strategy_category_id = games[0]['category']['id']
-        scrum_publisher_id = games[1]['publisher']['id']
+        data = self._get_response_data(response)
+        strategy_category_id = data['games'][0]['category']['id']
+        scrum_publisher_id = data['games'][1]['publisher']['id']
         
         # Act - filter with mismatched combination
         response = self.client.get(
@@ -262,8 +276,8 @@ class TestGamesRoutes(unittest.TestCase):
         
         # Assert
         self.assertEqual(response.status_code, 200)
-        self.assertIsInstance(data, list)
-        self.assertEqual(len(data), 0)
+        self.assertIsInstance(data['games'], list)
+        self.assertEqual(len(data['games']), 0)
 
     def test_get_games_filter_invalid_category_id(self) -> None:
         """Test filtering games with non-existent category_id."""
@@ -271,8 +285,8 @@ class TestGamesRoutes(unittest.TestCase):
         data = self._get_response_data(response)
         
         self.assertEqual(response.status_code, 200)
-        self.assertIsInstance(data, list)
-        self.assertEqual(len(data), 0)
+        self.assertIsInstance(data['games'], list)
+        self.assertEqual(len(data['games']), 0)
 
     def test_get_games_filter_invalid_publisher_id(self) -> None:
         """Test filtering games with non-existent publisher_id."""
@@ -280,8 +294,91 @@ class TestGamesRoutes(unittest.TestCase):
         data = self._get_response_data(response)
         
         self.assertEqual(response.status_code, 200)
-        self.assertIsInstance(data, list)
-        self.assertEqual(len(data), 0)
+        self.assertIsInstance(data['games'], list)
+        self.assertEqual(len(data['games']), 0)
+
+    # Pagination tests
+    def test_get_games_default_pagination(self) -> None:
+        """Test default pagination returns correct metadata."""
+        response = self.client.get(self.GAMES_API_PATH)
+        data = self._get_response_data(response)
+        
+        self.assertEqual(response.status_code, 200)
+        pagination = data['pagination']
+        self.assertEqual(pagination['page'], 1)
+        self.assertEqual(pagination['limit'], 12)
+        self.assertEqual(pagination['total'], 2)  # 2 test games
+        self.assertEqual(pagination['totalPages'], 1)
+
+    def test_get_games_custom_page_and_limit(self) -> None:
+        """Test custom page and limit parameters."""
+        response = self.client.get(f'{self.GAMES_API_PATH}?page=1&limit=1')
+        data = self._get_response_data(response)
+        
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(data['games']), 1)
+        pagination = data['pagination']
+        self.assertEqual(pagination['page'], 1)
+        self.assertEqual(pagination['limit'], 1)
+        self.assertEqual(pagination['total'], 2)
+        self.assertEqual(pagination['totalPages'], 2)
+
+    def test_get_games_second_page(self) -> None:
+        """Test fetching second page of results."""
+        response = self.client.get(f'{self.GAMES_API_PATH}?page=2&limit=1')
+        data = self._get_response_data(response)
+        
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(data['games']), 1)
+        pagination = data['pagination']
+        self.assertEqual(pagination['page'], 2)
+        # Verify it's a different game than page 1
+        self.assertEqual(data['games'][0]['title'], "Agile Adventures")
+
+    def test_get_games_page_out_of_range(self) -> None:
+        """Test requesting page beyond available data returns empty."""
+        response = self.client.get(f'{self.GAMES_API_PATH}?page=999')
+        data = self._get_response_data(response)
+        
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(data['games']), 0)
+        self.assertEqual(data['pagination']['page'], 999)
+        self.assertEqual(data['pagination']['total'], 2)
+
+    def test_get_games_pagination_with_filters(self) -> None:
+        """Test pagination works correctly with filters applied."""
+        # Get category ID for Strategy
+        response = self.client.get(self.GAMES_API_PATH)
+        data = self._get_response_data(response)
+        strategy_category_id = data['games'][0]['category']['id']
+        
+        # Filter by category with pagination
+        response = self.client.get(
+            f'{self.GAMES_API_PATH}?category_id={strategy_category_id}&page=1&limit=10'
+        )
+        data = self._get_response_data(response)
+        
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(data['games']), 1)
+        pagination = data['pagination']
+        self.assertEqual(pagination['total'], 1)  # Only 1 game in Strategy
+        self.assertEqual(pagination['totalPages'], 1)
+
+    def test_get_games_invalid_page_defaults_to_1(self) -> None:
+        """Test invalid page value defaults to page 1."""
+        response = self.client.get(f'{self.GAMES_API_PATH}?page=-5')
+        data = self._get_response_data(response)
+        
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(data['pagination']['page'], 1)
+
+    def test_get_games_limit_caps_at_100(self) -> None:
+        """Test limit is capped at maximum value."""
+        response = self.client.get(f'{self.GAMES_API_PATH}?limit=500')
+        data = self._get_response_data(response)
+        
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(data['pagination']['limit'], 100)
 
 
 if __name__ == '__main__':
