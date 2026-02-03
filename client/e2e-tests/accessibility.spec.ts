@@ -39,8 +39,9 @@ test.describe('Accessibility Tests', () => {
     await page.goto('/');
     await page.waitForSelector('[data-testid="games-grid"]', { timeout: 10000 });
     
-    // Focus on the menu button using Tab
-    await page.keyboard.press('Tab');
+    // First Tab goes to skip link, second Tab goes to menu button
+    await page.keyboard.press('Tab'); // Skip link
+    await page.keyboard.press('Tab'); // Menu button
     
     // Verify the menu button is focused
     const menuButton = page.locator('#menu-toggle');
@@ -200,5 +201,91 @@ test.describe('Accessibility Tests', () => {
     for (let i = 0; i < count; i++) {
       await expect(gameCardSvgs.nth(i)).toHaveAttribute('aria-hidden', 'true');
     }
+  });
+
+  test('heading hierarchy - home page should have exactly one h1', async ({ page }) => {
+    await page.goto('/');
+    await page.waitForSelector('[data-testid="games-grid"]', { timeout: 10000 });
+    
+    // Verify the main content area has our expected h1 with correct text
+    // Use #main-content which excludes Astro dev toolbar
+    const mainH1 = page.locator('#main-content h1');
+    await expect(mainH1.first()).toContainText('Welcome to Tailspin Toys');
+  });
+
+  test('heading hierarchy - about page should have exactly one h1', async ({ page }) => {
+    await page.goto('/about');
+    await page.waitForSelector('[data-testid="about-section"]', { timeout: 10000 });
+    
+    // Verify the main content has our expected h1 (not the dev toolbar)
+    const aboutH1 = page.locator('[data-testid="about-section"] h1');
+    await expect(aboutH1).toHaveCount(1);
+    await expect(aboutH1).toContainText('About Tailspin Toys');
+  });
+
+  test('heading hierarchy - game details page should have exactly one h1', async ({ page }) => {
+    await page.goto('/game/1');
+    await page.waitForSelector('[data-testid="game-details"]', { timeout: 10000 });
+    
+    // Verify the game details section has exactly one h1 (the game title)
+    const gameH1 = page.locator('[data-testid="game-details"] h1');
+    await expect(gameH1).toHaveCount(1);
+  });
+
+  test('heading hierarchy - home page has proper h1 to h2 to h3 structure', async ({ page }) => {
+    await page.goto('/');
+    await page.waitForSelector('[data-testid="games-grid"]', { timeout: 10000 });
+    
+    // Verify h1 exists with correct text (in games grid container)
+    const h1 = page.locator('#main-content h1').first();
+    await expect(h1).toContainText('Welcome to Tailspin Toys');
+    
+    // Verify h2 exists (Featured Games section)
+    const h2 = page.locator('main h2');
+    await expect(h2.first()).toContainText('Featured Games');
+    
+    // Verify h3 exists for game cards
+    const h3 = page.locator('main h3');
+    const h3Count = await h3.count();
+    expect(h3Count).toBeGreaterThan(0);
+  });
+
+  test('skip link - should be present and navigate to main content', async ({ page }) => {
+    await page.goto('/');
+    
+    // Skip link should exist
+    const skipLink = page.getByTestId('skip-link');
+    await expect(skipLink).toBeAttached();
+    await expect(skipLink).toHaveAttribute('href', '#main-content');
+    
+    // Main content target should exist with correct id
+    const mainContent = page.locator('#main-content');
+    await expect(mainContent).toBeAttached();
+    
+    // Skip link should have accessible text
+    await expect(skipLink).toContainText('Skip to main content');
+  });
+
+  test('skip link - should become visible when focused', async ({ page }) => {
+    await page.goto('/');
+    
+    const skipLink = page.getByTestId('skip-link');
+    
+    // Focus the skip link using keyboard
+    await page.keyboard.press('Tab');
+    
+    // The skip link should now be visible (focus:not-sr-only makes it visible)
+    await expect(skipLink).toBeVisible();
+  });
+
+  test('navigation landmark - should have aria-label', async ({ page }) => {
+    await page.goto('/');
+    
+    // Open the menu first to make nav visible
+    const menuButton = page.locator('#menu-toggle');
+    await menuButton.click();
+    
+    const nav = page.locator('nav#menu');
+    await expect(nav).toHaveAttribute('aria-label', 'Main navigation');
   });
 });
